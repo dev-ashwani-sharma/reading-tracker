@@ -15,7 +15,7 @@ import kotlinx.coroutines.delay
 import java.time.*
 
 @Composable
-fun Screen(vm: MainViewModel) {
+fun Screen(vm: MainViewModel, goal: Int) {
     val books by vm.books.collectAsStateWithLifecycle(emptyList())
     val sessions by vm.sessions.collectAsStateWithLifecycle(emptyList())
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -35,6 +35,9 @@ fun Screen(vm: MainViewModel) {
                 val today = sessions.filter { Instant.ofEpochMilli(it.endedAt ?: now).atZone(zone).toLocalDate() == day }
                 Text("Today", style = MaterialTheme.typography.headlineMedium)
                 Text("${today.sumOf { it.activeMs(now) } / 60000} min · ${today.sumOf { it.pagesRead }} pages · ${today.size} sessions")
+                val minutes = today.sumOf { it.activeMs(now) } / 60000
+                LinearProgressIndicator(progress = { (minutes.toFloat() / goal).coerceAtMost(1f) }, modifier = Modifier.fillMaxWidth())
+                Text("Goal $goal min · streak ${streaks(sessions.map { it.day(zone) }.toSet(), day).first} days")
             }
             if (books.isEmpty()) item { Text("Add your first book below.") }
             items(books, key = { it.id }) { book ->

@@ -23,6 +23,8 @@ class MainViewModel @Inject constructor(private val dao: ReadingDao) : ViewModel
     val sessions = dao.sessions()
     private fun now() = System.currentTimeMillis()
 
+    fun save(s: Session) = viewModelScope.launch { dao.save(s) }
+    fun delete(s: Session) = viewModelScope.launch { dao.remove(s) }
     fun add(book: Book) = viewModelScope.launch { dao.addBook(book) }
     fun start(book: Book) = viewModelScope.launch { dao.start(book, now()) }
     fun togglePause(s: Session) = viewModelScope.launch {
@@ -39,7 +41,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                Surface { Screen(vm) }
+                Surface { Root(vm) }
             }
         }
     }

@@ -18,17 +18,26 @@ On GitHub: Actions > Build APK > latest run > download the artifact and unzip it
 
 ## Install
 Copy app-debug.apk to the phone, open it, and allow installs from that app.
-Debug builds from different CI runs can have different signing keys. If an update is refused,
-uninstalling is required, which DELETES your data. Set up a fixed signing key before real use.
+Debug builds are signed with app/debug.keystore, so later builds update in place.
+If v0.1 is already installed, uninstall it once (this deletes its data). Keep the repo private.
 
 ## Local build
 Open in Android Studio (JDK 17, Gradle 8.9). APK: app/build/outputs/apk/debug/
 
+## v0.2
+Stats (today/week/month/year), 7-day chart, month calendar, daily minute goal, streaks (any finished
+session counts), achievements, session edit/delete/manual entry, CSV export of sessions.
+
 ## Not built yet
-Library editing, session history/edit/manual entry, statistics, charts, calendar, goals, streaks,
-achievements, insights, notification, reminders, notes, backup, export, navigation, covers.
+Library edit/delete/status/covers, custom ranges, comparisons, yearly breakdowns, other goal types and
+goal history, insights, reminders, active-session notification, notes, backup/restore, PDF export,
+database and UI tests.
 
 ## Limitations
 - Sessions crossing midnight count on the day they end.
 - Changing the phone clock during a session skews its duration.
-- Play release still needs signing, icon, privacy policy and a check of the current target SDK rule.
+
+## Signed release for Play
+In Android Studio: Build > Generate Signed App Bundle, create a new upload key, keep it and its
+passwords out of Git. Before publishing, add an icon and privacy policy, complete Data safety,
+enable R8 and check Play's current target SDK requirement.

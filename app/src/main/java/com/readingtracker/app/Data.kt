@@ -28,6 +28,27 @@ interface ReadingDao {
     @Update suspend fun update(session: Session)
     @Query("UPDATE Book SET currentPage = :page WHERE id = :id") suspend fun setPage(id: Long, page: Int)
 
+    @Delete suspend fun delete(session: Session)
+    @Query("SELECT endPage FROM Session WHERE bookId = :id AND endedAt IS NOT NULL ORDER BY endedAt DESC LIMIT 1")
+    suspend fun lastPage(id: Long): Int?
+    @Query("SELECT currentPage FROM Book WHERE id = :id") suspend fun page(id: Long): Int
+
+    @Transaction suspend fun save(session: Session) {
+        if (session.id == 0L) {
+            insert(session)
+            val last = lastPage(session.bookId) ?: return
+            if (last > page(session.bookId)) setPage(session.bookId, last)
+        } else {
+            update(session)
+            lastPage(session.bookId)?.let { setPage(session.bookId, it) }
+        }
+    }
+
+    @Transaction suspend fun remove(session: Session) {
+        delete(session)
+        setPage(session.bookId, lastPage(session.bookId) ?: session.startPage)
+    }
+
     /** Transaction prevents two active sessions from a double tap. */
     @Transaction suspend fun start(book: Book, now: Long) {
         if (active() == null) insert(Session(bookId = book.id, startedAt = now, startPage = book.currentPage))
