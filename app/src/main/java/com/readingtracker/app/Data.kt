@@ -15,14 +15,23 @@ data class Book(
     val title: String,
     val author: String,
     val totalPages: Int,
-    val currentPage: Int = 0
+    val currentPage: Int = 0,
+    val profileId: Long = 1,
+    val coverUrl: String? = null
 )
+
+@Entity
+data class Profile(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String)
 
 @Dao
 interface ReadingDao {
-    @Query("SELECT * FROM Book ORDER BY id DESC") fun books(): Flow<List<Book>>
-    @Query("SELECT * FROM Session ORDER BY startedAt DESC") fun sessions(): Flow<List<Session>>
-    @Query("SELECT * FROM Session WHERE endedAt IS NULL LIMIT 1") suspend fun active(): Session?
+    @Query("SELECT * FROM Profile ORDER BY name") fun profiles(): Flow<List<Profile>>
+    @Insert suspend fun addProfile(profile: Profile): Long
+    @Query("SELECT * FROM Book WHERE profileId = :p ORDER BY id DESC") fun books(p: Long): Flow<List<Book>>
+    @Query("SELECT s.* FROM Session s JOIN Book b ON s.bookId = b.id WHERE b.profileId = :p ORDER BY s.startedAt DESC")
+    fun sessions(p: Long): Flow<List<Session>>
+    @Query("SELECT s.* FROM Session s JOIN Book b ON s.bookId = b.id WHERE b.profileId = :p AND s.endedAt IS NULL LIMIT 1")
+    suspend fun active(p: Long): Session?
     @Insert suspend fun addBook(book: Book)
     @Insert suspend fun insert(session: Session)
     @Update suspend fun update(session: Session)
@@ -51,7 +60,7 @@ interface ReadingDao {
 
     /** Transaction prevents two active sessions from a double tap. */
     @Transaction suspend fun start(book: Book, now: Long) {
-        if (active() == null) insert(Session(bookId = book.id, startedAt = now, startPage = book.currentPage))
+        if (active(book.profileId) == null) insert(Session(bookId = book.id, startedAt = now, startPage = book.currentPage))
     }
 
     @Transaction suspend fun finish(session: Session, page: Int, now: Long) {
@@ -60,15 +69,25 @@ interface ReadingDao {
     }
 }
 
-@Database(entities = [Book::class, Session::class], version = 1)
+@Database(entities = [Book::class, Session::class, Profile::class], version = 2)
 abstract class Db : RoomDatabase() { abstract fun dao(): ReadingDao }
+
+/** Keeps data from earlier versions under a reader called "Me". */
+val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `Profile` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)")
+        db.execSQL("ALTER TABLE Book ADD COLUMN profileId INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE Book ADD COLUMN coverUrl TEXT")
+        db.execSQL("INSERT INTO Profile (id, name) VALUES (1, 'Me')")
+    }
+}
 
 @Module
 @InstallIn(SingletonComponent::class)
 object DataModule {
     @Provides @Singleton
     fun db(@ApplicationContext context: Context): Db =
-        Room.databaseBuilder(context, Db::class.java, "reading.db").build()
+        Room.databaseBuilder(context, Db::class.java, "reading.db").addMigrations(MIGRATION_1_2).build()
 
     @Provides fun dao(db: Db): ReadingDao = db.dao()
 }

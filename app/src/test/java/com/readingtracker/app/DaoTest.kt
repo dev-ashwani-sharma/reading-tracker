@@ -28,8 +28,8 @@ class DaoTest {
         db.dao().start(book, 2000)
         db.close()
         db = open()
-        assertEquals(1, db.dao().sessions().first().size)
-        assertEquals(1000L, db.dao().active()!!.startedAt)
+        assertEquals(1, db.dao().sessions(1).first().size)
+        assertEquals(1000L, db.dao().active(1)!!.startedAt)
         db.close()
     }
 
@@ -38,9 +38,9 @@ class DaoTest {
         val dao = db.dao()
         dao.addBook(book)
         dao.start(book, 1000)
-        dao.finish(dao.active()!!, 25, 5000)
+        dao.finish(dao.active(1)!!, 25, 5000)
         assertEquals(25, dao.page(1))
-        dao.remove(dao.sessions().first().single())
+        dao.remove(dao.sessions(1).first().single())
         assertEquals(10, dao.page(1))
         db.close()
     }

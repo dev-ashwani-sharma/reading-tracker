@@ -41,3 +41,9 @@ database and UI tests.
 In Android Studio: Build > Generate Signed App Bundle, create a new upload key, keep it and its
 passwords out of Git. Before publishing, add an icon and privacy policy, complete Data safety,
 enable R8 and check Play's current target SDK requirement.
+
+## v0.3
+Reader profiles (no passwords), book suggestions and covers from Open Library, fresh/already-started
+choice, interactive statistics and history. Database version 2 migrates v1 data to a reader named "Me"
+(the migration has no automated test). Book searches are sent to openlibrary.org; everything else stays
+on the phone, and the Play privacy declarations must say so.
